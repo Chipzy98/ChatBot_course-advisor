@@ -14,34 +14,33 @@ function Navbar() {
   const navLink = (path: string, label: string) => (
     <Link
       to={path}
-      className={`relative px-3 py-2 text-sm font-medium transition ${
+      className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
         location.pathname === path
-          ? "text-blue-700"
-          : "text-gray-600 hover:text-blue-600"
+          ? "bg-blue-600 text-white shadow-md"
+          : "text-gray-600 hover:bg-blue-50 hover:text-blue-700"
       }`}
     >
       {label}
-
-      {location.pathname === path && (
-        <span className="absolute bottom-0 left-0 h-[2px] w-full rounded-full bg-blue-600"></span>
-      )}
     </Link>
   );
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white/80 shadow-sm backdrop-blur-md">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-lg font-extrabold text-gray-900"
-        >
-          ✈️
-          <span className="bg-gradient-to-r from-sky-600 to-blue-600 bg-clip-text text-transparent">
-            TravelMate
-          </span>
+    <nav className="sticky top-0 z-50 border-b border-white/70 bg-white/80 shadow-sm backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <Link to="/" className="flex items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md">
+            ✈️
+          </div>
+
+          <div>
+            <h1 className="text-lg font-extrabold leading-none text-gray-900">
+              TravelMate
+            </h1>
+            <p className="text-xs text-gray-500">AI Travel Assistant</p>
+          </div>
         </Link>
 
-        <div className="flex items-center gap-4 sm:gap-6">
+        <div className="flex items-center gap-2">
           {navLink("/", "Chat")}
           {navLink("/admin", "Teach Bot")}
         </div>

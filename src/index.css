@@ -3,7 +3,7 @@
 body {
   margin: 0;
   font-family: "Inter", Arial, sans-serif;
-  background: linear-gradient(to right, #f3f4f6, #e0f2fe);
+  background: linear-gradient(to right, #7a95cb, #59b2ed);
 }
 
 /* Scrollbar styling */
@@ -12,6 +12,6 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #10b981;
+  background: #106db9;
   border-radius: 10px;
 }

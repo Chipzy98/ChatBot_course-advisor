@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FaPlaneDeparture, FaUmbrellaBeach, FaGlobeAsia } from "react-icons/fa";
 import ChatMessage from "../components/ChatMessage";
 import ChatInput from "../components/ChatInput";
 import { sendMessageToTravelBot } from "../api/travelBotApi";
@@ -8,6 +9,13 @@ type Message = {
   text: string;
   intent?: string;
 };
+
+const suggestions = [
+  "Best hotels in Dubai",
+  "Cheap flights to Bali",
+  "Visa requirements",
+  "Travel budget tips",
+];
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([
@@ -25,10 +33,10 @@ export default function Home() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const handleSend = async () => {
-    if (!input.trim() || loading) return;
+  const handleSend = async (customText?: string) => {
+    const userText = customText || input.trim();
 
-    const userText = input.trim();
+    if (!userText || loading) return;
 
     setMessages((prev) => [...prev, { sender: "user", text: userText }]);
     setInput("");
@@ -59,25 +67,72 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-100 px-4 py-6">
-      <div className="mx-auto w-full max-w-4xl">
-        <header className="mb-6 rounded-3xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 p-[2px] shadow-xl">
-          <div className="rounded-3xl bg-white/90 p-5 backdrop-blur-md sm:p-6">
-            <h1 className="flex items-center gap-2 text-2xl font-extrabold text-gray-900 sm:text-3xl">
-              ✈️ TravelMate
-            </h1>
+    <main className="min-h-screen overflow-hidden bg-gradient-to-br from-sky-100 via-white to-indigo-100 px-4 py-6">
+      <div className="mx-auto w-full max-w-6xl">
+        <section className="mb-6 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-700 p-6 text-white shadow-2xl sm:p-8">
+            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
+            <div className="absolute -bottom-10 left-10 h-32 w-32 rounded-full bg-cyan-300/20 blur-2xl"></div>
 
-            <p className="mt-2 text-sm leading-relaxed text-gray-600 sm:text-base">
-              Your AI travel assistant for flights, hotels, packages, visas,
-              destinations, weather, safety, and budget planning.
-            </p>
+            <div className="relative z-10">
+              <p className="mb-3 inline-flex rounded-full bg-white/20 px-4 py-1 text-xs font-semibold uppercase tracking-wide backdrop-blur-md">
+                AI Travel Assistant
+              </p>
 
-            <div className="mt-4 h-[2px] w-full rounded-full bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400"></div>
+              <h1 className="text-3xl font-extrabold leading-tight sm:text-5xl">
+                Plan your next trip with{" "}
+                <span className="text-cyan-200">TravelMate</span>
+              </h1>
+
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">
+                Ask about flights, hotels, holiday packages, visas,
+                destinations, weather, safety tips, and travel budget planning.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                {suggestions.map((item) => (
+                  <button
+                    key={item}
+                    onClick={() => handleSend(item)}
+                    disabled={loading}
+                    className="rounded-full bg-white/20 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/30 disabled:opacity-60"
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        </header>
 
-        <section className="rounded-3xl border border-gray-100 bg-white/90 p-3 shadow-xl backdrop-blur-md sm:p-5">
-          <div className="flex h-[72vh] flex-col rounded-2xl bg-gray-50/80 p-3">
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="rounded-3xl bg-white/90 p-5 shadow-xl backdrop-blur-md">
+              <FaPlaneDeparture className="mb-3 text-3xl text-sky-600" />
+              <h3 className="font-bold text-gray-900">Flights</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Get airline and booking tips.
+              </p>
+            </div>
+
+            <div className="rounded-3xl bg-white/90 p-5 shadow-xl backdrop-blur-md">
+              <FaUmbrellaBeach className="mb-3 text-3xl text-blue-600" />
+              <h3 className="font-bold text-gray-900">Hotels & Packages</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Find stay and tour ideas.
+              </p>
+            </div>
+
+            <div className="rounded-3xl bg-white/90 p-5 shadow-xl backdrop-blur-md">
+              <FaGlobeAsia className="mb-3 text-3xl text-indigo-600" />
+              <h3 className="font-bold text-gray-900">Visas & Safety</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Learn travel requirements.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-white/60 bg-white/80 p-3 shadow-2xl backdrop-blur-xl sm:p-5">
+          <div className="flex h-[68vh] flex-col rounded-[1.5rem] bg-gradient-to-b from-white to-sky-50/70 p-3">
             <div className="mb-3 flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm">
               <div>
                 <h2 className="text-sm font-bold text-gray-900">
@@ -93,7 +148,7 @@ export default function Home() {
               </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto rounded-2xl bg-gradient-to-b from-white to-gray-50 p-3">
+            <div className="flex-1 overflow-y-auto rounded-2xl bg-white/70 p-3">
               {messages.map((m, i) => (
                 <ChatMessage
                   key={i}
@@ -122,7 +177,7 @@ export default function Home() {
             <ChatInput
               input={input}
               setInput={setInput}
-              send={handleSend}
+              send={() => handleSend()}
               loading={loading}
             />
           </div>

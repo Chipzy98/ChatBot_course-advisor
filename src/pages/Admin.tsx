@@ -1,132 +1,254 @@
-import { useEffect, useRef, useState } from "react";
-import ChatMessage from "../components/ChatMessage";
-import ChatInput from "../components/ChatInput";
-import { sendMessageToTravelBot } from "../api/travelBotApi";
+import { useEffect, useState } from "react";
+import {
+  getUnknownTravelQuestions,
+  teachTravelBot,
+  UnknownQuestion,
+} from "../api/travelBotApi";
 
-type Message = {
-  sender: "user" | "bot";
-  text: string;
-  intent?: string;
-};
-
-export default function Home() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      sender: "bot",
-      text: "👋 Welcome to TravelMate! I'm your AI Travel Assistant. Ask me about flights, hotels, visas, destinations, weather, safety, or travel budget.",
-    },
-  ]);
-
-  const [input, setInput] = useState("");
+export default function Admin() {
+  const [questions, setQuestions] = useState<UnknownQuestion[]>([]);
+  const [selectedQuestion, setSelectedQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [intent, setIntent] = useState("travel");
   const [loading, setLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const [pageLoading, setPageLoading] = useState(true);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    fetchQuestions();
+  }, []);
 
-  const handleSend = async () => {
-    if (!input.trim() || loading) return;
+  const fetchQuestions = async () => {
+    try {
+      const data = await getUnknownTravelQuestions();
+      setQuestions(data);
+    } catch {
+      alert("Cannot load unknown travel questions.");
+    } finally {
+      setPageLoading(false);
+    }
+  };
 
-    const userText = input.trim();
+  const refreshQuestions = async () => {
+    setPageLoading(true);
+    await fetchQuestions();
+  };
 
-    setMessages((prev) => [...prev, { sender: "user", text: userText }]);
-    setInput("");
+  const handleTeach = async () => {
+    if (!selectedQuestion || !answer.trim() || !intent.trim()) {
+      alert("Please fill all fields.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const res = await sendMessageToTravelBot(userText);
+      await teachTravelBot(selectedQuestion, answer, intent);
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: "bot",
-          text: res.response,
-          intent: res.intent,
-        },
-      ]);
+      alert("TravelMate learned successfully!");
+
+      setSelectedQuestion("");
+      setAnswer("");
+      setIntent("travel");
+
+      await refreshQuestions();
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: "bot",
-          text: "Error connecting to TravelMate backend.",
-        },
-      ]);
+      alert("Failed to teach TravelMate.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-100 px-4 py-6">
-      <div className="mx-auto w-full max-w-4xl">
-        <header className="mb-6 rounded-3xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 p-[2px] shadow-xl">
-          <div className="rounded-3xl bg-white/90 p-5 backdrop-blur-md sm:p-6">
-            <h1 className="flex items-center gap-2 text-2xl font-extrabold text-gray-900 sm:text-3xl">
-              ✈️ TravelMate
-            </h1>
+    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-100 px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-4xl">
+        {/* HEADER */}
+        <div className="mb-6 rounded-3xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 p-6 text-white shadow-xl">
+          <p className="text-sm font-medium uppercase tracking-wide text-blue-100">
+            TravelMate Admin Panel
+          </p>
 
-            <p className="mt-2 text-sm leading-relaxed text-gray-600 sm:text-base">
-              Your AI travel assistant for flights, hotels, packages, visas,
-              destinations, weather, safety, and budget planning.
-            </p>
+          <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
+            Teach TravelBot
+          </h1>
 
-            <div className="mt-4 h-[2px] w-full rounded-full bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400"></div>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">
+            Unknown travel questions are saved here. Admin can teach TravelMate
+            new answers with matching intents.
+          </p>
+        </div>
+
+        {/* CARD */}
+        <div className="rounded-3xl border border-gray-100 bg-white/90 p-5 shadow-xl backdrop-blur-md sm:p-7">
+          {/* TOP BAR */}
+          <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">
+                Unknown Travel Questions
+              </h2>
+
+              <p className="text-sm text-gray-500">
+                {pageLoading
+                  ? "Loading questions..."
+                  : `${questions.length} question(s) waiting to be trained`}
+              </p>
+            </div>
+
+            <button
+              onClick={refreshQuestions}
+              disabled={pageLoading || loading}
+              className="rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Refresh
+            </button>
           </div>
-        </header>
 
-        <section className="rounded-3xl border border-gray-100 bg-white/90 p-3 shadow-xl backdrop-blur-md sm:p-5">
-          <div className="flex h-[72vh] flex-col rounded-2xl bg-gray-50/80 p-3">
-            <div className="mb-3 flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm">
-              <div>
-                <h2 className="text-sm font-bold text-gray-900">
-                  TravelMate Chat
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Ask questions about your next trip.
-                </p>
+          {/* FORM */}
+          <div className="space-y-5">
+            {/* UNKNOWN QUESTION */}
+            <div>
+              <label className="mb-3 block text-sm font-bold text-gray-700">
+                Unknown Question
+              </label>
+
+              <div className="relative">
+                <select
+                  value={selectedQuestion}
+                  onChange={(e) => setSelectedQuestion(e.target.value)}
+                  disabled={pageLoading || questions.length === 0}
+                  className="
+                    w-full appearance-none rounded-[8px]
+  border border-blue-100
+  bg-white
+  px-5 py-4 pr-12
+  text-sm font-medium text-gray-800
+  shadow-md outline-none transition-all duration-300
+
+  hover:border-blue-300
+  hover:shadow-lg
+
+  focus:border-blue-500
+  focus:ring-4 focus:ring-blue-100
+
+  disabled:cursor-not-allowed
+  disabled:bg-gray-50
+  disabled:text-gray-400
+                  "
+                >
+                  <option value="">
+                    {pageLoading
+                      ? "Loading questions..."
+                      : questions.length === 0
+                      ? "No unknown questions"
+                      : "Select unknown question"}
+                  </option>
+
+                  {questions.map((question) => (
+                    <option
+                      key={question.id}
+                      value={question.question}
+                    >
+                      {question.question}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Arrow */}
+                <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-blue-500">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </div>
               </div>
 
-              <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
-                Online
-              </span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto rounded-2xl bg-gradient-to-b from-white to-gray-50 p-3">
-              {messages.map((m, i) => (
-                <ChatMessage
-                  key={i}
-                  sender={m.sender}
-                  text={m.text}
-                  intent={m.intent}
-                />
-              ))}
-
-              {loading && (
-                <div className="mb-3 flex justify-start">
-                  <div className="rounded-2xl bg-white px-4 py-3 text-sm text-gray-500 shadow-sm">
-                    TravelMate is typing
-                    <span className="ml-1 inline-flex gap-1">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400"></span>
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:150ms]"></span>
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:300ms]"></span>
-                    </span>
-                  </div>
-                </div>
+              {!pageLoading && questions.length === 0 && (
+                <p className="mt-2 text-sm text-blue-500">
+                  🚀 Ask new travel questions in chat to train the bot.
+                </p>
               )}
-
-              <div ref={messagesEndRef} />
             </div>
 
-            <ChatInput
-              input={input}
-              setInput={setInput}
-              send={handleSend}
-              loading={loading}
-            />
+            {/* ANSWER */}
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Correct TravelBot Answer
+              </label>
+
+              <textarea
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                placeholder="Enter the correct TravelMate response..."
+                className="
+                  h-36 w-full resize-none rounded-2xl
+                  border border-gray-200 bg-white p-4
+                  text-sm text-gray-800 outline-none
+                  transition
+
+                  placeholder:text-gray-400
+                  focus:border-blue-500
+                  focus:ring-4 focus:ring-blue-100
+                "
+              />
+            </div>
+
+            {/* INTENT */}
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Intent
+              </label>
+
+              <input
+                value={intent}
+                onChange={(e) => setIntent(e.target.value)}
+                placeholder="Example: flights, hotels, visas, budget"
+                className="
+                  w-full rounded-2xl
+                  border border-gray-200 bg-white p-3
+                  text-sm text-gray-800 outline-none
+                  transition
+
+                  placeholder:text-gray-400
+                  focus:border-blue-500
+                  focus:ring-4 focus:ring-blue-100
+                "
+              />
+            </div>
+
+            {/* BUTTON */}
+            <button
+              onClick={handleTeach}
+              disabled={loading || pageLoading}
+              className="
+                w-full rounded-2xl
+                bg-gradient-to-r from-sky-500 to-blue-600
+                px-6 py-3
+                text-sm font-bold text-white
+                shadow-lg transition-all duration-300
+
+                hover:scale-[1.01]
+                hover:from-sky-600
+                hover:to-blue-700
+
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+
+                sm:w-auto
+              "
+            >
+              {loading ? "Saving..." : "Teach TravelBot"}
+            </button>
           </div>
-        </section>
+        </div>
       </div>
     </main>
   );
