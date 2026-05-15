@@ -1,136 +1,132 @@
-// D:\Chipzy\ESOFT LEC\CWAI_ChatBot\course-advisor-chatbotnpm\src\pages\Admin.tsx
-import { useEffect, useState } from "react";
-import {
-  getUnknownQuestions,
-  teachBot,
-  UnknownQuestion,
-} from "../api/chatbotApi";
+import { useEffect, useRef, useState } from "react";
+import ChatMessage from "../components/ChatMessage";
+import ChatInput from "../components/ChatInput";
+import { sendMessageToTravelBot } from "../api/travelBotApi";
 
-export default function Admin() {
-  const [questions, setQuestions] = useState<UnknownQuestion[]>([]);
-  const [selectedQuestion, setSelectedQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [intent, setIntent] = useState("course");
+type Message = {
+  sender: "user" | "bot";
+  text: string;
+  intent?: string;
+};
+
+export default function Home() {
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      sender: "bot",
+      text: "👋 Welcome to TravelMate! I'm your AI Travel Assistant. Ask me about flights, hotels, visas, destinations, weather, safety, or travel budget.",
+    },
+  ]);
+
+  const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [pageLoading, setPageLoading] = useState(true);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const fetchQuestions = async () => {
-      try {
-        const data = await getUnknownQuestions();
-        setQuestions(data);
-      } catch {
-        alert("Cannot load unknown questions. Please check backend.");
-      } finally {
-        setPageLoading(false);
-      }
-    };
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
 
-    fetchQuestions();
-  }, []);
+  const handleSend = async () => {
+    if (!input.trim() || loading) return;
 
-  const refreshQuestions = async () => {
-    try {
-      const data = await getUnknownQuestions();
-      setQuestions(data);
-    } catch {
-      alert("Cannot load unknown questions. Please check backend.");
-    }
-  };
+    const userText = input.trim();
 
-  const handleTeach = async () => {
-    if (!selectedQuestion || !answer || !intent) {
-      alert("Please fill all fields.");
-      return;
-    }
-
+    setMessages((prev) => [...prev, { sender: "user", text: userText }]);
+    setInput("");
     setLoading(true);
 
     try {
-      await teachBot(selectedQuestion, answer, intent);
+      const res = await sendMessageToTravelBot(userText);
 
-      alert("Bot learned successfully!");
-
-      setSelectedQuestion("");
-      setAnswer("");
-      setIntent("course");
-
-      await refreshQuestions();
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          text: res.response,
+          intent: res.intent,
+        },
+      ]);
     } catch {
-      alert("Failed to teach bot. Please check backend.");
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          text: "Error connecting to TravelMate backend.",
+        },
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-gray-100 px-3 py-4 sm:px-6">
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-5 shadow sm:p-6">
-        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
-          Teach Bot
-        </h1>
+    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-100 px-4 py-6">
+      <div className="mx-auto w-full max-w-4xl">
+        <header className="mb-6 rounded-3xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-600 p-[2px] shadow-xl">
+          <div className="rounded-3xl bg-white/90 p-5 backdrop-blur-md sm:p-6">
+            <h1 className="flex items-center gap-2 text-2xl font-extrabold text-gray-900 sm:text-3xl">
+              ✈️ TravelMate
+            </h1>
 
-        <p className="mt-1 text-sm text-gray-500">
-          This page shows the learning feature. Unknown questions are saved, and
-          the admin can teach the bot new answers.
-        </p>
+            <p className="mt-2 text-sm leading-relaxed text-gray-600 sm:text-base">
+              Your AI travel assistant for flights, hotels, packages, visas,
+              destinations, weather, safety, and budget planning.
+            </p>
 
-        <div className="mt-6">
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Unknown Question
-          </label>
+            <div className="mt-4 h-[2px] w-full rounded-full bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400"></div>
+          </div>
+        </header>
 
-          <select
-            value={selectedQuestion}
-            onChange={(e) => setSelectedQuestion(e.target.value)}
-            className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-green-500"
-            disabled={pageLoading}
-          >
-            <option value="">
-              {pageLoading ? "Loading questions..." : "Select a question"}
-            </option>
+        <section className="rounded-3xl border border-gray-100 bg-white/90 p-3 shadow-xl backdrop-blur-md sm:p-5">
+          <div className="flex h-[72vh] flex-col rounded-2xl bg-gray-50/80 p-3">
+            <div className="mb-3 flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm">
+              <div>
+                <h2 className="text-sm font-bold text-gray-900">
+                  TravelMate Chat
+                </h2>
+                <p className="text-xs text-gray-500">
+                  Ask questions about your next trip.
+                </p>
+              </div>
 
-            {questions.map((question) => (
-              <option key={question.id} value={question.question}>
-                {question.question}
-              </option>
-            ))}
-          </select>
-        </div>
+              <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                Online
+              </span>
+            </div>
 
-        <div className="mt-4">
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Correct Answer
-          </label>
+            <div className="flex-1 overflow-y-auto rounded-2xl bg-gradient-to-b from-white to-gray-50 p-3">
+              {messages.map((m, i) => (
+                <ChatMessage
+                  key={i}
+                  sender={m.sender}
+                  text={m.text}
+                  intent={m.intent}
+                />
+              ))}
 
-          <textarea
-            value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
-            placeholder="Enter correct answer"
-            className="h-32 w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-green-500"
-          />
-        </div>
+              {loading && (
+                <div className="mb-3 flex justify-start">
+                  <div className="rounded-2xl bg-white px-4 py-3 text-sm text-gray-500 shadow-sm">
+                    TravelMate is typing
+                    <span className="ml-1 inline-flex gap-1">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400"></span>
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:150ms]"></span>
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:300ms]"></span>
+                    </span>
+                  </div>
+                </div>
+              )}
 
-        <div className="mt-4">
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Intent
-          </label>
+              <div ref={messagesEndRef} />
+            </div>
 
-          <input
-            value={intent}
-            onChange={(e) => setIntent(e.target.value)}
-            placeholder="Example: course, fee, duration"
-            className="w-full rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-green-500"
-          />
-        </div>
-
-        <button
-          onClick={handleTeach}
-          disabled={loading || pageLoading}
-          className="mt-5 w-full rounded-xl bg-green-600 px-6 py-3 text-white hover:bg-green-700 disabled:bg-gray-400 sm:w-auto"
-        >
-          {loading ? "Saving..." : "Teach Bot"}
-        </button>
+            <ChatInput
+              input={input}
+              setInput={setInput}
+              send={handleSend}
+              loading={loading}
+            />
+          </div>
+        </section>
       </div>
     </main>
   );
