@@ -117,36 +117,33 @@ export default function Admin() {
                   disabled={pageLoading || questions.length === 0}
                   className="
                     w-full appearance-none rounded-[8px]
-  border border-blue-100
-  bg-white
-  px-5 py-4 pr-12
-  text-sm font-medium text-gray-800
-  shadow-md outline-none transition-all duration-300
+                    border border-blue-100
+                    bg-white
+                    px-5 py-4 pr-12
+                    text-sm font-medium text-gray-800
+                    shadow-md outline-none transition-all duration-300
 
-  hover:border-blue-300
-  hover:shadow-lg
+                    hover:border-blue-300
+                    hover:shadow-lg
 
-  focus:border-blue-500
-  focus:ring-4 focus:ring-blue-100
+                    focus:border-blue-500
+                    focus:ring-4 focus:ring-blue-100
 
-  disabled:cursor-not-allowed
-  disabled:bg-gray-50
-  disabled:text-gray-400
+                    disabled:cursor-not-allowed
+                    disabled:bg-gray-50
+                    disabled:text-gray-400
                   "
                 >
                   <option value="">
                     {pageLoading
                       ? "Loading questions..."
                       : questions.length === 0
-                      ? "No unknown questions"
-                      : "Select unknown question"}
+                        ? "No unknown questions"
+                        : "Select unknown question"}
                   </option>
 
                   {questions.map((question) => (
-                    <option
-                      key={question.id}
-                      value={question.question}
-                    >
+                    <option key={question.id} value={question.question}>
                       {question.question}
                     </option>
                   ))}
